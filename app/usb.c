@@ -66,11 +66,6 @@ static void key_cb(char key, enum key_state state)
 		conv_table[KEY_END][1]          = HID_KEY_END;
 		conv_table[KEY_PAGE_UP][1]      = HID_KEY_PAGE_UP;
 		conv_table[KEY_PAGE_DOWN][1]    = HID_KEY_PAGE_DOWN;
-		conv_table[KEY_BTN_LEFT2][1]    = 0xE3; // KEY_LEFTMETA
-		conv_table[KEY_BTN_RIGHT1][1]   = HID_KEY_ESCAPE;
-
-		conv_table['\x4c'][0]			= 0; // DISABLE SHIFT MOD
-		conv_table['\x4c'][1]			= 0x4C; // DELETE FORWARD
 
 		uint8_t keycode[6] = { 0 };
 		uint8_t modifier   = 0;
