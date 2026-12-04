@@ -328,8 +328,40 @@ The value of this register is used to determine the backlight level when it is t
 
 Default value: 96
 
+### Trackpad acceleration threshold 1 (REG_TP1 = 0x19)
+
+This is a read-write register, it is 1 byte in size.
+
+The value of this register (expressed in trackpad counts per ms) is the pointer speed at which the acceleration of the deltas sent over the USB HID mouse interface starts. Below this speed the deltas are not scaled.
+
+This only affects the USB HID mouse deltas, the `REG_TOX` and `REG_TOY` registers always contain raw (unscaled) deltas.
+
+Default value: 2
+
+### Trackpad acceleration threshold 2 (REG_TP2 = 0x1A)
+
+This is a read-write register, it is 1 byte in size.
+
+The value of this register (expressed in trackpad counts per ms) is the pointer speed at which the maximum gain (configured using `REG_TPG`) is applied. At speeds between the threshold configured in `REG_TP1` and the threshold configured in this register, the average of the 1x gain and the gain configured in `REG_TPG` is applied.
+
+This only affects the USB HID mouse deltas, the `REG_TOX` and `REG_TOY` registers always contain raw (unscaled) deltas.
+
+Default value: 8
+
+### Trackpad acceleration gain (REG_TPG = 0x1B)
+
+This is a read-write register, it is 1 byte in size.
+
+The value of this register is the maximum gain applied to the USB HID mouse deltas, expressed in 1/16 units. A value of 16 means a 1x gain, which disables the acceleration, a value of 40 means a 2.5x gain.
+
+This only affects the USB HID mouse deltas, the `REG_TOX` and `REG_TOY` registers always contain raw (unscaled) deltas.
+
+Default value: 40
 
 ## Version history
+
+	v1.2:
+	- Added USB pointer acceleration (REG_TP1 = 0x19, REG_TP2 = 0x1A, REG_TPG = 0x1B)
 
 	v1.0:
 	- Initial release
