@@ -1,0 +1,60 @@
+{
+    "name": "BBQ20KBD",
+    "vendorId": "0x1209",
+    "productId": "0xB182",
+    "matrix": {
+        "rows": 7,
+        "cols": 6
+    },
+    "layouts": {
+        "keymap": [
+            [
+                { "c": "#76a9fa" }, "0,0",
+                { "x": 1 }, "2,0",
+                { "x": 1 }, "4,0",
+                { "x": 2 }, "5,0",
+                { "x": 1 }, "6,0"
+            ],
+            [
+                "1,1", "0,1", "1,3", "1,2", "4,2", "4,5", "1,5", "4,4", "1,4", "6,3"
+            ],
+            [
+                "6,1", "0,3", "4,3", "2,2", "0,2", "0,5", "2,5", "2,4", "0,4",
+                { "c": "#aaaaaa" }, "6,4"
+            ],
+            [
+                { "c": "#aaaaaa" }, "5,1",
+                { "c": "#cccccc" }, "3,3", "5,3", "3,2", "5,2", "5,5", "3,5", "3,4",
+                { "c": "#76a9fa" }, "5,4",
+                { "c": "#aaaaaa" }, "6,5"
+            ],
+            [
+                { "c": "#aaaaaa", "w": 1.25 }, "2,3",
+                { "x": 1 },
+                { "w": 0.75 }, "2,1",
+                { "c": "#cccccc", "w": 4.75 }, "3,1",
+                { "c": "#aaaaaa", "w": 1 }, "4,1",
+                { "w": 1.25 }, "6,2"
+            ]
+        ]
+    },
+    "menus": [
+        "qmk_backlight"
+    ],
+    "keycodes": [
+        "qmk_backlight_keycodes"
+    ],
+    "firmwareVersion": 0,
+    "customKeycodes": [
+        {
+            "name": "TP Click",
+            "title": "Trackpad click: tap = left mouse button, hold without moving = right mouse button",
+            "shortName": "TPC"
+        },
+        {
+            "name": "TP Accel",
+            "title": "Toggle the trackpad pointer acceleration",
+            "shortName": "TPA"
+        }
+    ]
+}
