@@ -10,6 +10,16 @@ On the I2C side, you can access the key presses, the trackpad state, you can con
 
 See [Protocol](#protocol) for details of the I2C puppet.
 
+## QMK firmware port
+
+If you only use the board over USB and want QMK keymaps, layers and
+[VIA](https://usevia.app) web remapping, there is a QMK port of this
+firmware in [`qmk/`](qmk/README.md) - same hardware, same default
+behavior (trackpad gestures, pointer acceleration, backlight), built
+with a single command via Docker. The I2C puppet interface does not
+exist in the QMK port; this firmware here remains the one to use when
+embedding the module over I2C.
+
 ## Checkout
 
 The code depends on the Raspberry Pi Pico SDK, which is added as a submodule. Because the Pico SDK includes TinyUSB as a module, it is not recommended to do a recursive submodule init, and rather follow these steps:
