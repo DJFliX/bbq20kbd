@@ -8,8 +8,9 @@
 #define VIA_EEPROM_ALLOW_RESET
 
 /* ── PAT9125EL optical trackpad ────────────────────────────────────────────
- * Sits on I2C1. Pin assignment from boards/bbq20kbd_breakout.h of the
- * original i2c_puppet firmware.
+ * Sits on I2C1. Pin assignment from boards/bbq20kbd_breakout.h in the
+ * upstream i2c_puppet firmware:
+ * https://github.com/solderparty/i2c_puppet
  */
 #define I2C_DRIVER I2CD1
 #define I2C1_SDA_PIN GP18
