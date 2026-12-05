@@ -204,6 +204,24 @@ rebuild.
   responses are delayed, which is normally a symptom of the main loop
   stalling (e.g. the trackpad I2C timeouts above).
 
+## Releases
+
+Releases are created automatically from conventional commits pushed to
+`qmk-rebuild` by the `release` job in `.github/workflows/build.yml`.
+Semantic-release derives the next version from commits since the latest
+`vMAJOR.MINOR.PATCH` tag and creates a matching Git tag and GitHub release.
+
+Each release attaches versioned firmware files:
+
+- `bbq20kbd-qmk-v<version>-default.uf2`
+- `bbq20kbd-qmk-v<version>-via.uf2`
+- `bbq20kbd-qmk-v<version>-default.elf`
+- `bbq20kbd-qmk-v<version>-via.elf`
+
+Use `feat:` for new behavior, `fix:` for bug fixes, and `BREAKING CHANGE:`
+in a commit body for breaking changes. `docs:`, `build:`, `ci:`, `refactor:`,
+and `chore:` commits do not trigger a release by themselves.
+
 ## Notes and caveats
 
 * **USB VID/PID `1209:B182`** is Solder Party's pid.codes registration
