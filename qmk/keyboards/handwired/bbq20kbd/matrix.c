@@ -66,7 +66,11 @@ bool matrix_scan_custom(matrix_row_t current_matrix[]) {
             }
         }
 
-        /* Release the column. */
+        /* Release the column the way the stock firmware does: drive it
+         * high *before* letting it float. Switching an RP2040 pin straight
+         * from output-low to input leaves the output latch low, so the
+         * next column scan sees a phantom key in the same row. */
+        gpio_write_pin_high(col_pins[col]);
         gpio_set_pin_input(col_pins[col]);
 
         /* Fold the column into the row-major matrix state. */

@@ -7,19 +7,6 @@
  */
 
 #include QMK_KEYBOARD_H
-#include "backlight.h"
-
-/* Temporary diagnostic: toggle the backlight on a physical Q press,
- * independent of VIA's dynamic keymap and keyboard HID reports. Remove
- * after bring-up. Q is matrix cell [1][1]. */
-void matrix_scan_user(void) {
-    static bool q_was_down;
-    const bool q_is_down = matrix_is_on(1, 1);
-    if (q_is_down && !q_was_down) {
-        backlight_toggle();
-    }
-    q_was_down = q_is_down;
-}
 
 const uint16_t PROGMEM keymaps[][MATRIX_ROWS][MATRIX_COLS] = {
 
