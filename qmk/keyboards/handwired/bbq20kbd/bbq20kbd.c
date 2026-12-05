@@ -253,7 +253,7 @@ static struct {
     .timeout_s = BBQ20_BKL_TIMEOUT_S,
 };
 
-static void bbq20_bkl_wake(void);
+static void bbq20_bkl_cancel_dim(void);
 
 /* ── Custom keycodes ────────────────────────────────────────────────────── */
 
@@ -262,7 +262,7 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
         /* Restore the configured brightness before QMK's process_backlight()
          * runs, so BL_TOGG/BL_ON/BL_UP/BL_OFF operate on the real state
          * instead of the dimmed PWM output. */
-        bbq20_bkl_wake();
+        bbq20_bkl_cancel_dim();
     }
 
     switch (keycode) {
@@ -299,6 +299,19 @@ void post_process_record_kb(uint16_t keycode, keyrecord_t *record) {
     }
 #endif
     post_process_record_user(keycode, record);
+}
+
+/* Cancel the dim overlay for a BL_* key without resuming breathing.
+ * post_process_record_kb() decides afterwards whether breathing resumes, so
+ * BL_OFF/BL_TOGG-off cannot leave the breathing timer re-driving the PWM. */
+static void bbq20_bkl_cancel_dim(void) {
+    if (!bkl.timed_out) {
+        return;
+    }
+    bkl.timed_out = false;
+    if (is_backlight_enabled()) {
+        backlight_set(get_backlight_level());
+    }
 }
 
 /* ── Backlight idle timeout ────────────────────────────────────────────────
