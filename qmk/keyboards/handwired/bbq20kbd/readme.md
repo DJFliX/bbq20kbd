@@ -42,6 +42,8 @@ and want QMK keymaps and VIA remapping.
 * Toolbelt controls: Call (`[2][0]`) = Ctrl, Menu (`[4][0]`) = GUI,
   Back (`[5][0]`) = Esc, and End (`[6][0]`) = Mute.
 * Backlight PWM on GP25 (QMK backlight, 8 levels).
+* Optional idle backlight timeout (`BBQ20_BKL_TIMEOUT_S`), configurable in
+  `config.h` or from the VIA Lighting -> Backlight menu (disabled by default).
 * The Alt/Sym keys becoming layers with the keycaps' alternate
   characters, and Alt+Shift toggling Num/Caps lock.
 
@@ -94,8 +96,9 @@ enabled).
 4. The keyboard shows up with its layout; remaps persist in the RP2040's
    emulated EEPROM.
 
-The definition exposes the backlight slider, the `BL_*` keycodes and the
-two custom keycodes (`TP Click`, `TP Accel`). If you change the layout
+The definition exposes the backlight brightness, effect (Off/Breathing) and
+timeout controls, the `BL_*` keycodes, and the two custom keycodes
+(`TP Click`, `TP Accel`). If you change the layout
 shape, edit `via-definitions/bbq20kbd_kle.json` in the Keyboard Layout
 Editor and re-export — the VIA definition embeds the same KLE data with
 each key's matrix coordinates as the first legend.

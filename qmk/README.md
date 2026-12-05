@@ -23,6 +23,7 @@ qmk/
     ├── halconf.h / mcuconf.h     enable I2C1 + PWM4 (ChibiOS)
     ├── bbq20kbd.h/.c             PAT9125EL driver, gestures, click key
     ├── matrix.c                  7x6 membrane scan + GP10 button
+    ├── backlight_timeout.h/.c    testable timeout predicate
     ├── keymaps/default/          stock-firmware-equivalent keymap
     ├── keymaps/via/              same keymap, VIA-enabled
     └── via-definitions/
@@ -82,8 +83,9 @@ Hold **BOOTSEL** while plugging the board in, or double-tap any key
 5. Back on the Configure tab: the keyboard appears with its layout,
    remaps persist in the RP2040's emulated EEPROM.
 
-The definition exposes the backlight brightness slider, the `BL_*`
-keycodes, and the two custom keycodes (see below).
+The definition exposes the backlight brightness slider, the backlight effect
+dropdown (Off/Breathing), the Backlight Timeout slider, the `BL_*` keycodes,
+and the two custom keycodes (see below).
 
 If you fork-and-upstream the keyboard into QMK mainline later, the same
 JSON (minus sideloading) becomes the pull request to
@@ -113,8 +115,11 @@ Ported from the stock firmware, in `bbq20kbd.c`:
 * **Trackpad click key** (the toolbelt key at the far left of the
   module): tap = left mouse button, hold without moving = right mouse
   button, exactly the stock `KEY_JOY_CENTER` behavior.
-* **Idle backlight dimming**: compiled out by default (the stock
-  `REG_BK3 = 0` default); enable with `BBQ20_BKL_IDLE_DIM_MS`.
+* **Idle backlight timeout**: disabled by default (the stock `REG_BK3 = 0`
+  default). Set `BBQ20_BKL_TIMEOUT_S` to the number of seconds without key
+  or trackpad activity before the backlight turns off; the previous level
+  returns on the next input. The `via` build exposes the same value as the
+  "Backlight Timeout (s)" control under Lighting -> Backlight.
 
 Keymap layers mirror the stock firmware's modifier semantics:
 
