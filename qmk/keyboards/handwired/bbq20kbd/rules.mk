@@ -19,3 +19,12 @@ POINTING_DEVICE_DRIVER = custom
 
 # Pulls in drivers/i2c_master.c and enables HAL_USE_I2C for ChibiOS.
 I2C_DRIVER_REQUIRED = yes
+
+# This is a permanently USB-powered keyboard with no remote-wakeup need.
+# QMK's USB suspend/wakeup path scans the matrix and records pressed keys in
+# wakeup_matrix; on this host that scan poisons the wakeup bookkeeping and
+# keypress_is_wakeup_key() suppresses action_exec() for every key. Disabling
+# the startup check is the supported fix for keyboards that do not use USB
+# suspend/wakeup. Without it, keys and the matrix click stop working even
+# though the debounced matrix and HID transport are healthy.
+NO_USB_STARTUP_CHECK = yes
