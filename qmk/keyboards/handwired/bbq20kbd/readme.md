@@ -52,7 +52,8 @@ need the module over I2C, flash the stock firmware instead.
 
 ## Hardware notes
 
-Pin map (from `boards/bbq20kbd_breakout.h` of the stock firmware):
+Pin map (from the upstream
+[`boards/bbq20kbd_breakout.h`](https://github.com/solderparty/i2c_puppet/blob/main/boards/bbq20kbd_breakout.h)):
 
 | Function | RP2040 pin |
 | -------- | ---------- |
@@ -65,8 +66,9 @@ Pin map (from `boards/bbq20kbd_breakout.h` of the stock firmware):
 | Trackpad SHUTDOWN | GP24 |
 | Backlight | GP25 (PWM4 channel B) |
 
-The Q20 matrix position of each key was taken from the stock firmware's
-`kbd_entries` table, which is the working reference for this hardware.
+The Q20 matrix position of each key was taken from the upstream stock
+firmware's [`kbd_entries` table](https://github.com/solderparty/i2c_puppet/blob/main/app/keyboard.c),
+which is the working reference for this hardware.
 The physical bottom row is Left Shift, mic/0, Space, Sym, Right Shift.
 Call/Ctrl (`[2][0]`) is a toolbelt control, not an extra bottom-row key.
 The physical arrangement in `keyboard.json` and the VIA definition follows
