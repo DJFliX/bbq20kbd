@@ -66,7 +66,8 @@
  * or trackpad activity the backlight PWM is turned off until the next
  * input. 0 disables the timeout, matching the stock firmware default
  * (REG_BK3 = 0 there). Runtime-settable from the VIA "Backlight Timeout"
- * slider (via keymap only) and persisted in the eeconfig user word. */
+ * slider (via keymap only) and persisted in the eeconfig user word. The
+ * slider is one byte, so the runtime range is 0-255 seconds. */
 #ifndef BBQ20_BKL_TIMEOUT_S
 #    define BBQ20_BKL_TIMEOUT_S 0
 #endif
