@@ -112,9 +112,9 @@ Ported from the stock firmware, in `bbq20kbd.c`:
   while layer 3 is held. Alt+swipe and Sym+swipe gestures remain active
   when their own layers are held. Scroll direction is inverted to match
   macOS natural scrolling.
-* **Trackpad click key** (the toolbelt key at the far left of the
-  module): tap = left mouse button, hold without moving = right mouse
-  button, exactly the stock `KEY_JOY_CENTER` behavior.
+* **Trackpad click key** (the center key of the toolbelt): tap = left
+  mouse button, hold without moving = right mouse button, exactly the
+  stock `KEY_JOY_CENTER` behavior.
 * **Idle backlight timeout**: disabled by default (the stock `REG_BK3 = 0`
   default). Set `BBQ20_BKL_TIMEOUT_S` to the number of seconds without key
   or trackpad activity before the backlight drops to `BBQ20_BKL_TIMEOUT_LEVEL`

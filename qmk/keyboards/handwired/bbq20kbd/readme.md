@@ -76,7 +76,9 @@ which is the working reference for this hardware.
 The physical bottom row is Left Shift, mic/0, Space, Sym, Right Shift.
 Call/Ctrl (`[2][0]`) is a toolbelt control, not an extra bottom-row key.
 The physical arrangement in `keyboard.json` and the VIA definition follows
-the Classic's toolbelt row and 4-row typing block; compare against your
+the Classic's toolbelt row and 4-row typing block. The belt row is Call,
+Menu, trackpad click, Back, End; each key is two letter-key widths wide and
+sits above Q/W, E/R, T/Y, U/I, and O/P respectively. Compare against your
 own unit and tweak the VIA definition if your module's geography differs.
 
 ## Building
