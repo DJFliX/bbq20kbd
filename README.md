@@ -1,14 +1,8 @@
-# I2C Puppet
+# BBQ20KBD - QMK edition
 
-This is a port of the old [BB Q10 Keyboard-to-I2C Software](https://github.com/solderparty/bbq10kbd_i2c_sw) to the RP2040, expanded with new features, while still staying backwards compatible.
+This is a fork of the old [BB Q10 Keyboard-to-I2C Software](https://github.com/solderparty/bbq10kbd_i2c_sw), but the old firmware wasn't exactly what I needed. So I had a clanker rewrite it to QMK/VIA so that I could customise the keymap in the VIA web environment instead of having to compile changes in. So far I love it and if anyone can use this then please do so :). 
 
-The target product/keyboard for this software is the BB Q20 keyboard, which adds a trackpad to the mix.
-
-On the features side, this software adds USB support, the keyboard acts as a USB keyboard, and the trackpad acts as a USB mouse.
-
-On the I2C side, you can access the key presses, the trackpad state, you can control some of the board GPIOs, as well as the backlight.
-
-See [Protocol](#protocol) for details of the I2C puppet.
+Readme will be rewritten soon, most of the contents are from the i2c_puppet repo that this was forked from. 
 
 ## QMK firmware port
 
