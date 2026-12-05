@@ -34,6 +34,7 @@ def row_geometry(row):
         else:
             keys.append((item, x, w))
             x += w
+            w = 1.0  # KLE width applies to one key only
     return keys
 
 
@@ -73,6 +74,9 @@ def main():
     assert len(via_ids) == len(set(via_ids)) == 40, "VIA matrix cells are not unique"
     assert set(kle_ids) == set(kb_ids), "KLE matrix cells differ from keyboard.json"
     assert set(via_ids) == set(kb_ids), "VIA matrix cells differ from keyboard.json"
+
+    assert kb_ids[5:] == kle_ids[5:], "KLE row order differs from keyboard.json below the toolbelt"
+    assert kb_ids[5:] == via_ids[5:], "VIA row order differs from keyboard.json below the toolbelt"
 
     print("PASS test_via_layout")
 
