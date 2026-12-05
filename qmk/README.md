@@ -32,9 +32,9 @@ qmk/
 
 ## Building
 
-Everything needed is containerized; from WSL in this repo:
+Everything needed is containerized; from the repo root on WSL or macOS:
 
-    ./qmk/dbuild.sh
+    bash qmk/dbuild.sh
 
 That builds `handwired/bbq20kbd:default` and `:via`, and drops the
 artifacts into `build/qmk/`:
@@ -47,6 +47,10 @@ artifacts into `build/qmk/`:
 The script keeps a shallow clone of `qmk_firmware` at `~/qmk_firmware`
 and syncs `qmk/keyboards/handwired/bbq20kbd` into it, so **this repo
 stays the source of truth** — edit files here and rerun the script.
+Docker provides the ARM toolchain, so a native QMK CLI install is not
+needed. On a non-TTY macOS shell the script's `TTY=()` expansion can
+fail under `set -u`; run it from a terminal/pty or fix that expansion
+before using it unattended.
 Custom targets work too, e.g.:
 
     ./qmk/dbuild.sh handwired/bbq20kbd:via
@@ -158,6 +162,29 @@ rebuild.
   to `SRC` in `rules.mk`. Without it the weak no-op `matrix_scan_custom`
   stub links in and every key reads as released. (Check the map:
   `matrix_scan_custom` must be `T`, not `W`.)
+* **One key produces itself and the next column's key** (`w` -> `wg`,
+  `g` -> `gs`, `i` -> `iy`) - the diode-less membrane leaves charge on a
+  column when it is switched from output-low to input, so the following
+  column scan sees a phantom press. `matrix.c` must drive each column
+  **high** before switching it back to input, as `app/keyboard.c` does.
+  A pure timing delay does not fix this.
+* **No keys or trackpad click, but the pointer moves** - QMK's USB
+  suspend/wakeup scan can poison `wakeup_matrix`, making
+  `keypress_is_wakeup_key()` suppress every `action_exec()` even though
+  the matrix and HID reports are healthy. This USB-only board sets
+  `NO_USB_STARTUP_CHECK = yes` in `rules.mk`; keep it unless you
+  deliberately re-test suspend/wakeup on every host. Reinitializing the
+  GPIOs in `matrix_power_up()` does not solve it.
+* **Trackpad click stays held after release** - QMK's
+  `pointing_device_send()` retains mouse button bits between reports.
+  `pointing_device_task_kb()` clears its own button bits before applying
+  the current click state; never only OR the bit in.
+* **Isolating scan vs event vs HID faults** - a backlight toggle in
+  `matrix_scan_user()` proves the debounced matrix sees a press; one in
+  `process_record_kb()` proves a key event reached QMK; `tap_code()`
+  writes HID reports directly and does not pass through
+  `process_record_kb()`. Verify such hooks in the linked ELF with `nm`:
+  strong `T` means compiled in, weak `W` means the no-op stub won.
 * **Trackpad dead** - QMK's `i2c_read_register()` / `i2c_write_register()`
   take the *8-bit* I2C address and halve it before calling ChibiOS, so
   call sites must pass `address << 1`. Passing the bare 7-bit `0x3B`
