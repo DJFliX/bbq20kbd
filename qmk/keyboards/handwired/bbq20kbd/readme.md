@@ -44,6 +44,8 @@ and want QMK keymaps and VIA remapping.
 * Backlight PWM on GP25 (QMK backlight, 8 levels).
 * Optional idle backlight timeout (`BBQ20_BKL_TIMEOUT_S`), configurable in
   `config.h` or from the VIA Lighting -> Backlight menu (disabled by default).
+  When it fires the backlight dims to `BBQ20_BKL_TIMEOUT_LEVEL` (default 1,
+  the lowest non-zero level; 0 = fully off) instead of going dark.
 * The Alt/Sym keys becoming layers with the keycaps' alternate
   characters, and Alt+Shift toggling Num/Caps lock.
 
