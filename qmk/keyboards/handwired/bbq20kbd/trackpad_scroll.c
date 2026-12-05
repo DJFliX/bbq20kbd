@@ -9,12 +9,13 @@
 #    define BBQ20_SCROLL_DIVISOR 16
 #endif
 
-/* Defaults match the current pointer axes: h follows X, v follows Y. */
+/* Natural scrolling: wheel steps oppose pointer deltas (macOS style).
+ * Single place where scroll direction is determined. */
 #ifndef BBQ20_SCROLL_INVERT_H
-#    define BBQ20_SCROLL_INVERT_H false
+#    define BBQ20_SCROLL_INVERT_H true
 #endif
 #ifndef BBQ20_SCROLL_INVERT_V
-#    define BBQ20_SCROLL_INVERT_V false
+#    define BBQ20_SCROLL_INVERT_V true
 #endif
 
 static int8_t bbq20_clamp_wheel(int32_t value) {

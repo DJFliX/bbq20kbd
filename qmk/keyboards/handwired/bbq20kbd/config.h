@@ -61,12 +61,6 @@
  * into a right-button click (mirrors the stock firmware behaviour). */
 #define BBQ20_TP_CLICK_HOLD_MS 400
 
-/* Natural scrolling: invert both wheel axes so the content follows the
- * finger, matching macOS. The scroll helper defaults to the conventional
- * direction; these overrides are compiled into both keymaps. */
-#define BBQ20_SCROLL_INVERT_H 1
-#define BBQ20_SCROLL_INVERT_V 1
-
 /* Idle backlight dimming, ms. 0 disables it, matching the stock firmware
  * default (REG_BK3 = 0). When enabled, the backlight drops to
  * BBQ20_BKL_DIM_LEVEL after this much inactivity and is restored on the
