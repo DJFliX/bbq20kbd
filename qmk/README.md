@@ -107,7 +107,8 @@ Ported from the stock firmware, in `bbq20kbd.c`:
   `LT(3,KC_SPC)`, hold space and move the trackpad to scroll vertically
   (`report.v`) and horizontally (`report.h`). The pointer stops moving
   while layer 3 is held. Alt+swipe and Sym+swipe gestures remain active
-  when their own layers are held.
+  when their own layers are held. Scroll direction is inverted to match
+  macOS natural scrolling.
 * **Trackpad click key** (the toolbelt key at the far left of the
   module): tap = left mouse button, hold without moving = right mouse
   button, exactly the stock `KEY_JOY_CENTER` behavior.
