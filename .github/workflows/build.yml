@@ -1,10 +1,6 @@
 name: Build QMK firmware
 
-on:
-  push:
-    branches: [qmk-rebuild]
-  pull_request:
-    branches: [qmk-rebuild]
+on: [push, pull_request]
 
 jobs:
     build:
@@ -45,7 +41,7 @@ jobs:
     release:
         name: Semantic release
         needs: build
-        if: github.event_name == 'push' && github.ref == 'refs/heads/qmk-rebuild'
+        if: github.event_name == 'push'
         runs-on: ubuntu-latest
         permissions:
             contents: write
@@ -75,10 +71,23 @@ jobs:
                     test -s output/handwired_bbq20kbd_default.elf
                     test -s output/handwired_bbq20kbd_via.elf
 
+            - name: Select semantic-release branches
+              id: release_branches
+              env:
+                BRANCH: ${{ github.ref_name }}
+              run: |
+                    if [ "$BRANCH" = "main" ]; then
+                        echo 'json=["main"]' >> "$GITHUB_OUTPUT"
+                    else
+                        printf 'json=%s\n' "$(jq -Rnc --arg branch "$BRANCH" '[$branch]')" >> "$GITHUB_OUTPUT"
+                    fi
+
             - name: Semantic release
               uses: cycjimmy/semantic-release-action@v8
               with:
                 semantic_version: 25.0.9
+                branches: ${{ steps.release_branches.outputs.json }}
+                dry_run: ${{ github.ref_name == 'main' && 'false' || 'true' }}
                 extra_plugins: |
                   @semantic-release/commit-analyzer@13.0.1
                   @semantic-release/release-notes-generator@14.1.1
