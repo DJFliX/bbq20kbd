@@ -26,7 +26,8 @@
     },
     "backlight": {
         "levels": 8,
-        "pin": "GP25"
+        "pin": "GP25",
+        "breathing": true
     },
     "layouts": {
         "LAYOUT": {

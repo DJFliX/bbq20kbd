@@ -62,13 +62,11 @@
  * into a right-button click (mirrors the stock firmware behaviour). */
 #define BBQ20_TP_CLICK_HOLD_MS 400
 
-/* Idle backlight dimming, ms. 0 disables it, matching the stock firmware
- * default (REG_BK3 = 0). When enabled, the backlight drops to
- * BBQ20_BKL_DIM_LEVEL after this much inactivity and is restored on the
- * next key press or trackpad motion. */
-#ifndef BBQ20_BKL_IDLE_DIM_MS
-#    define BBQ20_BKL_IDLE_DIM_MS 0
-#endif
-#ifndef BBQ20_BKL_DIM_LEVEL
-#    define BBQ20_BKL_DIM_LEVEL 2
+/* Backlight idle timeout, seconds. After this long without any key, encoder
+ * or trackpad activity the backlight PWM is turned off until the next
+ * input. 0 disables the timeout, matching the stock firmware default
+ * (REG_BK3 = 0 there). Runtime-settable from the VIA "Backlight Timeout"
+ * slider (via keymap only) and persisted in the eeconfig user word. */
+#ifndef BBQ20_BKL_TIMEOUT_S
+#    define BBQ20_BKL_TIMEOUT_S 0
 #endif
