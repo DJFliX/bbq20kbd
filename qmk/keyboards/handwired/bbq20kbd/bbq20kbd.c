@@ -246,7 +246,7 @@ report_mouse_t pointing_device_task_kb(report_mouse_t mouse_report) {
 static struct {
     uint8_t  timeout_s;     // 0 = never time out
     bool     timed_out;
-    uint32_t last_input;    // last last_input_activity_time() we handled
+    uint32_t last_input;    // last seen last_input_activity_time()
     uint32_t last_activity; // when the current idle period started
 } bkl = {
     .timeout_s = BBQ20_BKL_TIMEOUT_S,
@@ -289,7 +289,9 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
 
 /* Cancel the dim overlay for a BL_* key. The keycode handler that follows
  * sets the real level/effect; housekeeping_task_kb() re-syncs breathing from
- * the resulting state on its next tick. */
+ * the resulting state on its next tick.
+ * Unlike wake(), it never re-enables a disabled backlight: BL_TOGG must see
+ * the off state, not a light we just turned on. */
 static void bbq20_bkl_cancel_dim(void) {
     if (!bkl.timed_out) {
         return;
@@ -334,6 +336,10 @@ void housekeeping_task_kb(void) {
         bbq20_bkl_wake();
     }
 
+    if (!bkl.timed_out && is_backlight_enabled() && bbq20_bkl_timeout_due(now, bkl.last_activity, bkl.timeout_s)) {
+        bkl.timed_out = true;
+    }
+
 #if defined(BACKLIGHT_BREATHING)
     /* Keep the breathing timer in step with the current backlight state.
      * process_backlight() returns false for BL_* keycodes, so QMK never runs
@@ -345,27 +351,22 @@ void housekeeping_task_kb(void) {
         }
     } else if (is_breathing()) {
         breathing_disable(); // restores the configured level
-        if (!is_backlight_enabled()) {
-            backlight_set(0); // ...which must stay off
-        }
     }
 #endif
 
-    if (!bkl.timed_out && is_backlight_enabled() && bbq20_bkl_timeout_due(now, bkl.last_activity, bkl.timeout_s)) {
-        bkl.timed_out = true;
-#if defined(BACKLIGHT_BREATHING)
-        if (is_breathing()) {
-            breathing_disable(); // stop the timer that re-drives the PWM
-        }
-#endif
+    if (bkl.timed_out) {
+        /* Re-apply every tick: a VIA brightness/effect change writes the PWM
+         * behind our back while the timeout is active. */
         const uint8_t dim = bbq20_bkl_dim_level(BBQ20_BKL_TIMEOUT_LEVEL, get_backlight_level());
         if (dim == 0) {
             backlight_disable_noeeprom();
         } else {
-            /* Driver-only write: dims the LED without changing the
-             * configured level or the enabled flag. */
             backlight_set(dim);
         }
+    } else if (!is_backlight_enabled()) {
+        /* QMK's disable paths and breathing_disable() can leave the PWM at
+         * the configured level while the backlight is marked off. */
+        backlight_set(0);
     }
 }
 
