@@ -253,13 +253,16 @@ static struct {
     .timeout_s = BBQ20_BKL_TIMEOUT_S,
 };
 
+static void bbq20_bkl_wake(void);
+
 /* ── Custom keycodes ────────────────────────────────────────────────────── */
 
 bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
     if (record->event.pressed && IS_BACKLIGHT_KEYCODE(keycode)) {
-        /* Let QMK's process_backlight() see the real state, not the
-         * temporary timed-out state. */
-        bkl.timed_out = false;
+        /* Restore the configured brightness before QMK's process_backlight()
+         * runs, so BL_TOGG/BL_ON/BL_UP/BL_OFF operate on the real state
+         * instead of the dimmed PWM output. */
+        bbq20_bkl_wake();
     }
 
     switch (keycode) {
@@ -299,10 +302,10 @@ void post_process_record_kb(uint16_t keycode, keyrecord_t *record) {
 }
 
 /* ── Backlight idle timeout ────────────────────────────────────────────────
- * Turns the backlight off after bkl.timeout_s without input and restores it
- * on the next key press, encoder turn or trackpad motion. The configured
- * brightness level is left untouched while the light is off, so it comes
- * back at the same level.
+ * Drops the backlight to BBQ20_BKL_TIMEOUT_LEVEL after bkl.timeout_s without
+ * input and restores the configured level on the next key press, encoder
+ * turn or trackpad motion. The dim write goes through the PWM driver only,
+ * so backlight_config.level (what VIA and BL_* see) never changes.
  */
 static void bbq20_bkl_wake(void) {
     if (!bkl.timed_out) {
@@ -318,6 +321,10 @@ static void bbq20_bkl_wake(void) {
             return;
         }
         backlight_enable_noeeprom();
+    } else {
+        /* Cancel the dim overlay. backlight_config.level never changed, so
+         * writing it back through the driver restores the user's level. */
+        backlight_set(get_backlight_level());
     }
 
 #if defined(BACKLIGHT_BREATHING)
@@ -343,7 +350,14 @@ void housekeeping_task_kb(void) {
             breathing_disable(); // stop the timer that re-drives the PWM
         }
 #endif
-        backlight_disable_noeeprom();
+        const uint8_t dim = bbq20_bkl_dim_level(BBQ20_BKL_TIMEOUT_LEVEL, get_backlight_level());
+        if (dim == 0) {
+            backlight_disable_noeeprom();
+        } else {
+            /* Driver-only write: dims the LED without changing the
+             * configured level or the enabled flag. */
+            backlight_set(dim);
+        }
     }
 }
 

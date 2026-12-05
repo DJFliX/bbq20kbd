@@ -63,11 +63,21 @@
 #define BBQ20_TP_CLICK_HOLD_MS 400
 
 /* Backlight idle timeout, seconds. After this long without any key, encoder
- * or trackpad activity the backlight PWM is turned off until the next
- * input. 0 disables the timeout, matching the stock firmware default
- * (REG_BK3 = 0 there). Runtime-settable from the VIA "Backlight Timeout"
- * slider (via keymap only) and persisted in the eeconfig user word. The
- * slider is one byte, so the runtime range is 0-255 seconds. */
+ * or trackpad activity the backlight drops to BBQ20_BKL_TIMEOUT_LEVEL until
+ * the next input. 0 disables the timeout, matching the stock firmware
+ * default (REG_BK3 = 0 there). Runtime-settable from the VIA "Backlight
+ * Timeout" slider (via keymap only) and persisted in the eeconfig user word.
+ * The slider is one byte, so the runtime range is 0-255 seconds. */
 #ifndef BBQ20_BKL_TIMEOUT_S
 #    define BBQ20_BKL_TIMEOUT_S 0
+#endif
+
+/* Backlight level shown while the idle timeout is active. 1..8 on this board
+ * (8 levels); 0 restores the old "turn the backlight completely off"
+ * behaviour. Level 1 is the dimmest level QMK's backlight API can select:
+ * the driver maps it through the CIE curve to a PWM duty of about 1.2 %
+ * (3 of 257 ticks), so the light is faint but the keyboard stays findable
+ * in the dark. */
+#ifndef BBQ20_BKL_TIMEOUT_LEVEL
+#    define BBQ20_BKL_TIMEOUT_LEVEL 1
 #endif
