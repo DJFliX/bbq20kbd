@@ -31,6 +31,9 @@ and want QMK keymaps and VIA remapping.
 * Three-band pointer acceleration (the `REG_TP1/TP2/TPG` registers).
 * Swipe gestures: hold **Alt** and swipe for arrow keys, hold **Sym** and
   swipe for Home/End/PgUp/PgDn, with the stock 100 ms cooldown.
+* Layer-3 scroll wheel: with the VIA space key assigned `LT(3,KC_SPC)`,
+  holding space turns the trackpad into a two-axis scroll wheel. Alt+swipe
+  and Sym+swipe gestures are unchanged.
 * The trackpad-center key acting as a click: tap = left button,
   hold without moving = right button. QMK retains mouse button bits
   between reports, so the handler clears its own bits each scan before
