@@ -18,6 +18,12 @@ and want QMK keymaps and VIA remapping.
 ## What carries over from the stock firmware
 
 * The 7x6 membrane matrix scan (no diodes, columns driven low, rows read).
+  Each column is driven high before it returns to input; switching directly
+  from output-low to input leaves the RP2040 latch low and creates a
+  phantom press in the next column of the same row.
+* The board sets `NO_USB_STARTUP_CHECK = yes`: it is permanently USB
+  powered and does not use remote wakeup. QMK's suspend/wakeup scan can
+  otherwise poison its wakeup bookkeeping and suppress every key event.
 * The standalone "end" button on GP10, folded into the unused matrix cell
   `[6][0]` by the custom matrix code.
 * The PAT9125EL optical trackpad on I2C1 (`0x3B`), as a custom QMK
@@ -26,7 +32,9 @@ and want QMK keymaps and VIA remapping.
 * Swipe gestures: hold **Alt** and swipe for arrow keys, hold **Sym** and
   swipe for Home/End/PgUp/PgDn, with the stock 100 ms cooldown.
 * The trackpad-center key acting as a click: tap = left button,
-  hold without moving = right button.
+  hold without moving = right button. QMK retains mouse button bits
+  between reports, so the handler clears its own bits each scan before
+  applying the current state; otherwise a click stays held after release.
 * Toolbelt controls: Call (`[2][0]`) = Ctrl, Menu (`[4][0]`) = GUI,
   Back (`[5][0]`) = Esc, and End (`[6][0]`) = Mute.
 * Backlight PWM on GP25 (QMK backlight, 8 levels).
