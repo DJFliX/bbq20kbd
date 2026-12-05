@@ -1,6 +1,10 @@
 name: Build QMK firmware
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [qmk-rebuild]
+  pull_request:
+    branches: [qmk-rebuild]
 
 jobs:
     build:
@@ -23,7 +27,7 @@ jobs:
                     test -s build/qmk/handwired_bbq20kbd_default.uf2
                     test -s build/qmk/handwired_bbq20kbd_via.uf2
 
-            - name: Stage release artifacts
+            - name: Stage build artifacts
               run: |
                     mkdir -p output
                     cp build/qmk/handwired_bbq20kbd_default.uf2 output/
@@ -37,3 +41,49 @@ jobs:
                 path: output
                 name: bbq20kbd-qmk-${{ steps.short_sha1.outputs.value }}
                 if-no-files-found: error
+
+    release:
+        name: Semantic release
+        needs: build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/qmk-rebuild'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            issues: write
+            pull-requests: write
+
+        steps:
+            - name: Clone repo with tags
+              uses: actions/checkout@v4
+              with:
+                fetch-depth: 0
+
+            - name: Get short sha1
+              id: short_sha1
+              run: echo "value=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+            - name: Download build artifact
+              uses: actions/download-artifact@v4
+              with:
+                name: bbq20kbd-qmk-${{ steps.short_sha1.outputs.value }}
+                path: output
+
+            - name: Verify downloaded artifacts
+              run: |
+                    test -s output/handwired_bbq20kbd_default.uf2
+                    test -s output/handwired_bbq20kbd_via.uf2
+                    test -s output/handwired_bbq20kbd_default.elf
+                    test -s output/handwired_bbq20kbd_via.elf
+
+            - name: Semantic release
+              uses: cycjimmy/semantic-release-action@v8
+              with:
+                semantic_version: 25.0.9
+                extra_plugins: |
+                  @semantic-release/commit-analyzer@13.0.1
+                  @semantic-release/release-notes-generator@14.1.1
+                  @semantic-release/exec@7.1.0
+                  @semantic-release/github@12.0.11
+              env:
+                GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
