@@ -20,6 +20,7 @@
 #include "i2c_master.h"
 #include "pointing_device.h"
 #include "timer.h"
+#include "trackpad_scroll.h"
 #include "wait.h"
 
 #include <stdbool.h>
@@ -51,6 +52,9 @@ static struct {
 
     /* gestures */
     uint32_t last_swipe_ms;
+
+    /* two-axis scroll accumulator */
+    bbq20_scroll_state_t scroll;
 
     /* trackpad click key */
     bool     click_down;
@@ -172,19 +176,23 @@ report_mouse_t pointing_device_driver_get_report(report_mouse_t mouse_report) {
 /* ── Gestures and the click key ─────────────────────────────────────────── */
 
 report_mouse_t pointing_device_task_kb(report_mouse_t mouse_report) {
-    const bool alt_layer = layer_state_is(_ALT);
-    const bool sym_layer = layer_state_is(_SYM);
+    const bool alt_layer    = layer_state_is(_ALT);
+    const bool sym_layer    = layer_state_is(_SYM);
+    const bool scroll_layer = layer_state_is(_SCROLL);
 
-    int x = mouse_report.x;
-    int y = mouse_report.y;
+    /* Layer 3 turns the trackpad into a two-axis scroll wheel. In every
+     * other mode the helper passes pointer deltas through unchanged. */
+    bbq20_scroll_result_t motion;
+    bbq20_scroll_convert((int16_t)mouse_report.x, (int16_t)mouse_report.y, scroll_layer, &tp.scroll, &motion);
 
-    /* Swipe gestures: while the Alt or Sym layer is held, trackpad motion
-     * becomes keys instead of cursor movement (same as the stock firmware,
-     * which ignored the touch callbacks entirely in those modes). A swipe
-     * is a fast, mostly-straight flick, honored once per cooldown window;
-     * the key is tapped with a short release delay so the host reliably
-     * sees both edges, exactly like the stock firmware. */
-    if ((alt_layer || sym_layer) && (x != 0 || y != 0)) {
+    int x = motion.x;
+    int y = motion.y;
+    int h = motion.h;
+    int v = motion.v;
+
+    /* Preserve the existing Alt/Sym swipe gestures. Scroll mode wins when
+     * layer 3 is held, so the swipe block is skipped in that mode. */
+    if (!scroll_layer && (alt_layer || sym_layer) && (x != 0 || y != 0)) {
         if (timer_elapsed32(tp.last_swipe_ms) > SWIPE_COOLDOWN_MS) {
             uint16_t key = KC_NO;
 
@@ -226,6 +234,8 @@ report_mouse_t pointing_device_task_kb(report_mouse_t mouse_report) {
 
     mouse_report.x = (int8_t)x;
     mouse_report.y = (int8_t)y;
+    mouse_report.h = (int8_t)h;
+    mouse_report.v = (int8_t)v;
 
     return pointing_device_task_user(mouse_report);
 }
