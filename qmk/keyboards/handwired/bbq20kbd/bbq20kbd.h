@@ -9,17 +9,17 @@
  * keymaps. The stock firmware used the Alt and Sym keys as firmware-internal
  * modifiers; here they become momentary layers with the same roles:
  *
- *   _ALT - the "alternate character" layer (numbers & symbols printed on
- *          the keycaps' right legend), plus Alt+Shift -> Caps/Num lock on
- *          the shift keys, like the stock firmware.
- *   _SYM - navigation layer: swiping on the trackpad sends arrows
- *          (Alt+swipe) or Home/End/PgUp/PgDn (Sym+swipe), and H/J/K/L
- *          become arrows.
+ *   _BASE   - the QWERTY/base layer.
+ *   _ALT    - the "alternate character" layer, plus Alt+swipe arrows.
+ *   _SYM    - navigation layer: Sym+swipe and H/J/K/L arrows.
+ *   _SCROLL - VIA layer 3, entered with LT(3,KC_SPC); the trackpad becomes
+ *             a two-axis scroll wheel while this layer is held.
  */
 enum bbq20_layers {
     _BASE = 0,
     _ALT,
     _SYM,
+    _SCROLL,
 };
 
 /* Custom keycodes (QK_KB range), exposed in VIA as CUSTOM(0)/CUSTOM(1). */
