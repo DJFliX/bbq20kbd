@@ -13,6 +13,7 @@ CUSTOM_MATRIX = lite
 # are linked instead (which silently yields a keyboard with no keys).
 SRC += matrix.c
 SRC += trackpad_scroll.c
+SRC += backlight_timeout.c
 
 # PAT9125EL optical trackpad, hung off I2C1 (GP18/GP23) and implemented in
 # bbq20kbd.c as a custom pointing device driver.
