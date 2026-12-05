@@ -209,7 +209,14 @@ report_mouse_t pointing_device_task_kb(report_mouse_t mouse_report) {
 
     /* Trackpad click key: while held, inject its mouse button. A hold
      * without movement turns into a right-click, mirroring the stock
-     * firmware's KEY_JOY_CENTER handling. */
+     * firmware's KEY_JOY_CENTER handling.
+     *
+     * QMK retains mouse buttons between reports (pointing_device_send()
+     * zeroes the report except for the button bits), so both bits must be
+     * cleared before applying the current state - otherwise the first
+     * click stays pressed until reboot. */
+    const uint8_t click_buttons = (1U << POINTING_DEVICE_BUTTON1) | (1U << POINTING_DEVICE_BUTTON2);
+    mouse_report.buttons &= ~click_buttons;
     if (tp.click_down) {
         if (!tp.click_is_right && !tp.click_moved && timer_elapsed32(tp.click_down_ms) > BBQ20_TP_CLICK_HOLD_MS) {
             tp.click_is_right = true;
