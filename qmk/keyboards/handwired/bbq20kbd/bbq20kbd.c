@@ -11,8 +11,8 @@
  *    Home/End/PgUp/PgDn, with the stock 100 ms cooldown
  *  - the toolbelt click key: tap = left mouse button, hold without
  *    moving = right mouse button
- *  - optional idle dimming of the backlight (disabled by default, like the
- *    stock firmware)
+ *  - optional idle backlight timeout (disabled by default, like the stock
+ *    firmware)
  */
 
 #include "bbq20kbd.h"
@@ -22,6 +22,13 @@
 #include "timer.h"
 #include "trackpad_scroll.h"
 #include "wait.h"
+
+#include "backlight.h"
+#include "backlight_timeout.h"
+#include "eeconfig.h"
+#ifdef VIA_ENABLE
+#    include "via.h"
+#endif
 
 #include <stdbool.h>
 #include <stdint.h>
@@ -61,12 +68,6 @@ static struct {
     bool     click_is_right;
     bool     click_moved;
     uint32_t click_down_ms;
-
-#if BBQ20_BKL_IDLE_DIM_MS > 0
-    /* backlight idle dimming */
-    bool     dimmed;
-    uint8_t  saved_level;
-#endif
 } tp = {
     .accel_enabled = true,
 };
@@ -240,9 +241,27 @@ report_mouse_t pointing_device_task_kb(report_mouse_t mouse_report) {
     return pointing_device_task_user(mouse_report);
 }
 
+/* ── Backlight timeout state ─────────────────────────────────────────────── */
+
+static struct {
+    uint8_t timeout_s; // 0 = never time out
+    bool    timed_out;
+#if defined(BACKLIGHT_BREATHING)
+    bool was_breathing;
+#endif
+} bkl = {
+    .timeout_s = BBQ20_BKL_TIMEOUT_S,
+};
+
 /* ── Custom keycodes ────────────────────────────────────────────────────── */
 
 bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
+    if (record->event.pressed && IS_BACKLIGHT_KEYCODE(keycode)) {
+        /* Let QMK's process_backlight() see the real state, not the
+         * temporary timed-out state. */
+        bkl.timed_out = false;
+    }
+
     switch (keycode) {
         case KB_TP_CLICK:
             if (record->event.pressed) {
@@ -266,26 +285,123 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
     return process_record_user(keycode, record);
 }
 
-/* ── Optional backlight idle dimming (off by default) ───────────────────── */
+void post_process_record_kb(uint16_t keycode, keyrecord_t *record) {
+#if defined(BACKLIGHT_BREATHING)
+    if (record->event.pressed && IS_BACKLIGHT_KEYCODE(keycode) && bkl.was_breathing) {
+        const bool enabled = is_backlight_enabled();
+        bkl.was_breathing = false;
+        if (enabled) {
+            breathing_enable();
+        }
+    }
+#endif
+    post_process_record_user(keycode, record);
+}
 
-#if BBQ20_BKL_IDLE_DIM_MS > 0
+/* ── Backlight idle timeout ────────────────────────────────────────────────
+ * Turns the backlight off after bkl.timeout_s without input and restores it
+ * on the next key press, encoder turn or trackpad motion. The configured
+ * brightness level is left untouched while the light is off, so it comes
+ * back at the same level.
+ */
+static void bbq20_bkl_wake(void) {
+    if (!bkl.timed_out) {
+        return;
+    }
+    bkl.timed_out = false;
+
+    if (!is_backlight_enabled()) {
+        if (get_backlight_level() == 0) {
+#if defined(BACKLIGHT_BREATHING)
+            bkl.was_breathing = false;
+#endif
+            return;
+        }
+        backlight_enable_noeeprom();
+    }
+
+#if defined(BACKLIGHT_BREATHING)
+    if (bkl.was_breathing) {
+        bkl.was_breathing = false;
+        breathing_enable();
+    }
+#endif
+}
+
 void housekeeping_task_kb(void) {
-    static uint32_t last_activity = 0;
+    static uint32_t last_activity;
 
     const uint32_t now = timer_read32();
     if (last_activity != last_input_activity_time()) {
         last_activity = last_input_activity_time();
-
-        if (tp.dimmed) {
-            backlight_set(tp.saved_level);
-            tp.dimmed = false;
+        bbq20_bkl_wake();
+    } else if (!bkl.timed_out && is_backlight_enabled() && bbq20_bkl_timeout_due(now, last_activity, bkl.timeout_s)) {
+        bkl.timed_out = true;
+#if defined(BACKLIGHT_BREATHING)
+        bkl.was_breathing = is_breathing();
+        if (bkl.was_breathing) {
+            breathing_disable(); // stop the timer that re-drives the PWM
         }
-    } else if (!tp.dimmed && (now - last_activity) > BBQ20_BKL_IDLE_DIM_MS) {
-        tp.saved_level = backlight_level();
-        backlight_set(BBQ20_BKL_DIM_LEVEL);
-        tp.dimmed = true;
+#endif
+        backlight_disable_noeeprom();
+    }
+}
+
+#ifdef VIA_ENABLE
+/* ── VIA custom values (channel id_custom_channel = 0) ───────────────────── */
+enum bbq20_via_value {
+    id_bbq20_bkl_timeout = 1, // matches the "Backlight Timeout" slider in
+                              // via-definitions/bbq20kbd_via.json
+};
+
+void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
+    (void)length;
+    // data = [ command_id, channel_id, value_id, value_data ]
+    uint8_t *command_id = &(data[0]);
+    uint8_t *channel_id = &(data[1]);
+    uint8_t *value_id   = &(data[2]);
+    uint8_t *value_data = &(data[3]);
+
+    if (*channel_id != id_custom_channel) {
+        *command_id = id_unhandled;
+        return;
     }
 
-    housekeeping_task_user();
+    switch (*command_id) {
+        case id_custom_set_value:
+            if (*value_id != id_bbq20_bkl_timeout) {
+                *command_id = id_unhandled;
+                break;
+            }
+            bbq20_bkl_wake(); // changing the setting counts as activity
+            bkl.timeout_s = value_data[0];
+            break;
+        case id_custom_get_value:
+            if (*value_id != id_bbq20_bkl_timeout) {
+                *command_id = id_unhandled;
+                break;
+            }
+            value_data[0] = bkl.timeout_s;
+            break;
+        case id_custom_save:
+            /* VIA sends this shortly after each set; it is the only place
+             * we touch the (flash-backed) EEPROM, keeping writes rare. */
+            eeconfig_update_user((uint32_t)bkl.timeout_s);
+            break;
+        default:
+            *command_id = id_unhandled;
+            break;
+    }
 }
 #endif
+
+void keyboard_post_init_kb(void) {
+#ifdef VIA_ENABLE
+    /* Load the VIA-saved timeout; all-ones = user word never written. */
+    const uint32_t saved = eeconfig_read_user();
+    if (saved != 0xFFFFFFFFUL) {
+        bkl.timeout_s = (uint8_t)(saved & 0xFFU);
+    }
+#endif
+    keyboard_post_init_user();
+}

@@ -13,8 +13,7 @@
 #     (this repo is the canonical source, the clone is just a build area)
 #  3. initializes the submodules needed for the RP2040 (ChibiOS) build
 #  4. builds inside the ghcr.io/qmk/qmk_cli container, so no toolchain is
-#     needed on the host - same approach as ../dbuild.sh uses for the
-#     stock Pico SDK firmware
+#     needed on the host
 #  5. copies the .uf2/.elf/.map artifacts into ./build/qmk/
 #
 # Flashing: hold BOOTSEL while plugging the board in (or double-tap the

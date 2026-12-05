@@ -8,8 +8,9 @@
 #define VIA_EEPROM_ALLOW_RESET
 
 /* ── PAT9125EL optical trackpad ────────────────────────────────────────────
- * Sits on I2C1. Pin assignment from boards/bbq20kbd_breakout.h of the
- * original i2c_puppet firmware.
+ * Sits on I2C1. Pin assignment from boards/bbq20kbd_breakout.h in the
+ * upstream i2c_puppet firmware:
+ * https://github.com/solderparty/i2c_puppet
  */
 #define I2C_DRIVER I2CD1
 #define I2C1_SDA_PIN GP18
@@ -61,13 +62,12 @@
  * into a right-button click (mirrors the stock firmware behaviour). */
 #define BBQ20_TP_CLICK_HOLD_MS 400
 
-/* Idle backlight dimming, ms. 0 disables it, matching the stock firmware
- * default (REG_BK3 = 0). When enabled, the backlight drops to
- * BBQ20_BKL_DIM_LEVEL after this much inactivity and is restored on the
- * next key press or trackpad motion. */
-#ifndef BBQ20_BKL_IDLE_DIM_MS
-#    define BBQ20_BKL_IDLE_DIM_MS 0
-#endif
-#ifndef BBQ20_BKL_DIM_LEVEL
-#    define BBQ20_BKL_DIM_LEVEL 2
+/* Backlight idle timeout, seconds. After this long without any key, encoder
+ * or trackpad activity the backlight PWM is turned off until the next
+ * input. 0 disables the timeout, matching the stock firmware default
+ * (REG_BK3 = 0 there). Runtime-settable from the VIA "Backlight Timeout"
+ * slider (via keymap only) and persisted in the eeconfig user word. The
+ * slider is one byte, so the runtime range is 0-255 seconds. */
+#ifndef BBQ20_BKL_TIMEOUT_S
+#    define BBQ20_BKL_TIMEOUT_S 0
 #endif
