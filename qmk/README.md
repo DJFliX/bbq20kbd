@@ -4,16 +4,17 @@ A QMK firmware port of this project for the **Solder Party BBQ20KBD**
 board: the BlackBerry Q20 (Classic) keyboard module with its PAT9125EL
 optical trackpad, on an RP2040 breakout.
 
-The stock firmware in `app/` stays untouched — it remains the reference
-implementation and the right choice when you need the board's I2C-slave
-"puppet" interface. This port is for USB-only users who want QMK
+The original Pico SDK firmware, including the I2C-slave "puppet" interface
+and its register protocol, lives upstream at
+[solderparty/i2c_puppet](https://github.com/solderparty/i2c_puppet). This
+repository contains only the QMK port, for USB-only users who want QMK
 keymaps, layers and [VIA](https://usevia.app) remapping.
 
 ## Contents
 
 ```
 qmk/
-├── dbuild.sh                     Docker build (same pattern as ../dbuild.sh)
+├── dbuild.sh                     Docker build entry point
 ├── README.md                     this file
 └── keyboards/handwired/bbq20kbd/ the QMK keyboard (canonical copy)
     ├── keyboard.json             matrix pins, features, LAYOUT (40 keys)
@@ -136,9 +137,10 @@ Keymap layers mirror the stock firmware's modifier semantics:
 
 The physical bottom row is Left Shift, mic/0, Space, Sym, Right Shift.
 Call/Ctrl is a top toolbelt key, not a bottom-row key. Matrix coordinates
-of each key come from the stock firmware's
-`kbd_entries` table (`app/keyboard.c`), which is the working reference
-for this hardware. The two unused matrix cells are `[1][0]` and `[3][0]`.
+of each key come from the upstream stock firmware's
+[`kbd_entries` table](https://github.com/solderparty/i2c_puppet/blob/main/app/keyboard.c),
+which is the working reference for this hardware. The two unused matrix
+cells are `[1][0]` and `[3][0]`.
 
 ## Bring-up checklist
 
@@ -172,8 +174,9 @@ rebuild.
   `g` -> `gs`, `i` -> `iy`) - the diode-less membrane leaves charge on a
   column when it is switched from output-low to input, so the following
   column scan sees a phantom press. `matrix.c` must drive each column
-  **high** before switching it back to input, as `app/keyboard.c` does.
-  A pure timing delay does not fix this.
+  **high** before switching it back to input, as the upstream
+  [`app/keyboard.c`](https://github.com/solderparty/i2c_puppet/blob/main/app/keyboard.c)
+  does. A pure timing delay does not fix this.
 * **No keys or trackpad click, but the pointer moves** - QMK's USB
   suspend/wakeup scan can poison `wakeup_matrix`, making
   `keypress_is_wakeup_key()` suppress every `action_exec()` even though
@@ -203,6 +206,17 @@ rebuild.
   Design tab instead. The one-behind pattern happens when raw HID
   responses are delayed, which is normally a symptom of the main loop
   stalling (e.g. the trackpad I2C timeouts above).
+
+## Upstream stock firmware
+
+This repository does not vendor the original firmware. For hardware-level
+reference, use the upstream tree:
+
+* [`app/keyboard.c`](https://github.com/solderparty/i2c_puppet/blob/main/app/keyboard.c) - 7x6 matrix scan and the `kbd_entries` table
+* [`boards/bbq20kbd_breakout.h`](https://github.com/solderparty/i2c_puppet/blob/main/boards/bbq20kbd_breakout.h) - RP2040 pin map
+* [`app/touchpad.c`](https://github.com/solderparty/i2c_puppet/blob/main/app/touchpad.c) - PAT9125EL register handling
+
+The I2C register protocol is documented in that repository's README.
 
 ## Releases
 
