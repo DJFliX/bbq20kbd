@@ -70,6 +70,7 @@ def main():
 
     assert len(kb_ids) == len(set(kb_ids)) == 40, "keyboard.json matrix cells are not unique"
     assert len(kle_ids) == len(set(kle_ids)) == 40, "KLE matrix cells are not unique"
+    assert len(via_ids) == len(set(via_ids)) == 40, "VIA matrix cells are not unique"
     assert set(kle_ids) == set(kb_ids), "KLE matrix cells differ from keyboard.json"
     assert set(via_ids) == set(kb_ids), "VIA matrix cells differ from keyboard.json"
 
