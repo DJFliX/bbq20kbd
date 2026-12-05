@@ -244,11 +244,10 @@ report_mouse_t pointing_device_task_kb(report_mouse_t mouse_report) {
 /* ── Backlight timeout state ─────────────────────────────────────────────── */
 
 static struct {
-    uint8_t timeout_s; // 0 = never time out
-    bool    timed_out;
-#if defined(BACKLIGHT_BREATHING)
-    bool was_breathing;
-#endif
+    uint8_t  timeout_s;     // 0 = never time out
+    bool     timed_out;
+    uint32_t last_input;    // last last_input_activity_time() we handled
+    uint32_t last_activity; // when the current idle period started
 } bkl = {
     .timeout_s = BBQ20_BKL_TIMEOUT_S,
 };
@@ -288,22 +287,9 @@ bool process_record_kb(uint16_t keycode, keyrecord_t *record) {
     return process_record_user(keycode, record);
 }
 
-void post_process_record_kb(uint16_t keycode, keyrecord_t *record) {
-#if defined(BACKLIGHT_BREATHING)
-    if (record->event.pressed && IS_BACKLIGHT_KEYCODE(keycode) && bkl.was_breathing) {
-        const bool enabled = is_backlight_enabled();
-        bkl.was_breathing = false;
-        if (enabled) {
-            breathing_enable();
-        }
-    }
-#endif
-    post_process_record_user(keycode, record);
-}
-
-/* Cancel the dim overlay for a BL_* key without resuming breathing.
- * post_process_record_kb() decides afterwards whether breathing resumes, so
- * BL_OFF/BL_TOGG-off cannot leave the breathing timer re-driving the PWM. */
+/* Cancel the dim overlay for a BL_* key. The keycode handler that follows
+ * sets the real level/effect; housekeeping_task_kb() re-syncs breathing from
+ * the resulting state on its next tick. */
 static void bbq20_bkl_cancel_dim(void) {
     if (!bkl.timed_out) {
         return;
@@ -328,9 +314,6 @@ static void bbq20_bkl_wake(void) {
 
     if (!is_backlight_enabled()) {
         if (get_backlight_level() == 0) {
-#if defined(BACKLIGHT_BREATHING)
-            bkl.was_breathing = false;
-#endif
             return;
         }
         backlight_enable_noeeprom();
@@ -339,27 +322,39 @@ static void bbq20_bkl_wake(void) {
          * writing it back through the driver restores the user's level. */
         backlight_set(get_backlight_level());
     }
-
-#if defined(BACKLIGHT_BREATHING)
-    if (bkl.was_breathing) {
-        bkl.was_breathing = false;
-        breathing_enable();
-    }
-#endif
 }
 
 void housekeeping_task_kb(void) {
-    static uint32_t last_activity;
+    const uint32_t now   = timer_read32();
+    const uint32_t input = last_input_activity_time();
 
-    const uint32_t now = timer_read32();
-    if (last_activity != last_input_activity_time()) {
-        last_activity = last_input_activity_time();
+    if (bkl.last_input != input) {
+        bkl.last_input    = input;
+        bkl.last_activity = now;
         bbq20_bkl_wake();
-    } else if (!bkl.timed_out && is_backlight_enabled() && bbq20_bkl_timeout_due(now, last_activity, bkl.timeout_s)) {
+    }
+
+#if defined(BACKLIGHT_BREATHING)
+    /* Keep the breathing timer in step with the current backlight state.
+     * process_backlight() returns false for BL_* keycodes, so QMK never runs
+     * post_process_record_kb() for them, and backlight_disable_noeeprom()
+     * does not stop the ChibiOS breathing timer. Resolve it here instead. */
+    if (!bkl.timed_out && is_backlight_enabled() && get_backlight_level() > 0 && is_backlight_breathing()) {
+        if (!is_breathing()) {
+            breathing_enable();
+        }
+    } else if (is_breathing()) {
+        breathing_disable(); // restores the configured level
+        if (!is_backlight_enabled()) {
+            backlight_set(0); // ...which must stay off
+        }
+    }
+#endif
+
+    if (!bkl.timed_out && is_backlight_enabled() && bbq20_bkl_timeout_due(now, bkl.last_activity, bkl.timeout_s)) {
         bkl.timed_out = true;
 #if defined(BACKLIGHT_BREATHING)
-        bkl.was_breathing = is_breathing();
-        if (bkl.was_breathing) {
+        if (is_breathing()) {
             breathing_disable(); // stop the timer that re-drives the PWM
         }
 #endif
@@ -401,6 +396,7 @@ void via_custom_value_command_kb(uint8_t *data, uint8_t length) {
                 break;
             }
             bbq20_bkl_wake(); // changing the setting counts as activity
+            bkl.last_activity = timer_read32();
             bkl.timeout_s = value_data[0];
             break;
         case id_custom_get_value:
@@ -430,5 +426,6 @@ void keyboard_post_init_kb(void) {
         bkl.timeout_s = (uint8_t)(saved & 0xFFU);
     }
 #endif
+    bkl.last_activity = timer_read32();
     keyboard_post_init_user();
 }
