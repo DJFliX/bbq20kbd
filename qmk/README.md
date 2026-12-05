@@ -23,7 +23,7 @@ qmk/
     ├── halconf.h / mcuconf.h     enable I2C1 + PWM4 (ChibiOS)
     ├── bbq20kbd.h/.c             PAT9125EL driver, gestures, click key
     ├── matrix.c                  7x6 membrane scan + GP10 button
-    ├── backlight_timeout.h/.c    testable timeout predicate
+    ├── backlight_timeout.h/.c    testable timeout predicate + dim-level helper
     ├── keymaps/default/          stock-firmware-equivalent keymap
     ├── keymaps/via/              same keymap, VIA-enabled
     └── via-definitions/
@@ -117,9 +117,12 @@ Ported from the stock firmware, in `bbq20kbd.c`:
   button, exactly the stock `KEY_JOY_CENTER` behavior.
 * **Idle backlight timeout**: disabled by default (the stock `REG_BK3 = 0`
   default). Set `BBQ20_BKL_TIMEOUT_S` to the number of seconds without key
-  or trackpad activity before the backlight turns off; the previous level
-  returns on the next input. The `via` build exposes the same value as the
-  "Backlight Timeout (s)" control under Lighting -> Backlight.
+  or trackpad activity before the backlight drops to `BBQ20_BKL_TIMEOUT_LEVEL`
+  (default 1, the dimmest non-zero level, so the keyboard stays findable in
+  the dark); the previous level returns on the next input. Set
+  `BBQ20_BKL_TIMEOUT_LEVEL` to 0 to turn the backlight fully off instead.
+  The `via` build exposes the timeout as the "Backlight Timeout (s)" control
+  under Lighting -> Backlight.
 
 Keymap layers mirror the stock firmware's modifier semantics:
 

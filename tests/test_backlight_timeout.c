@@ -18,6 +18,17 @@ int main(void) {
     assert(!bbq20_bkl_timeout_due(4000, 0xFFFFFFFFu, 5)); // 4001 ms elapsed
     assert(bbq20_bkl_timeout_due(6000, 0xFFFFFFFFu, 5));  // 6001 ms elapsed
 
+    /* Post-timeout dim level: lowest non-zero level, never brighter. */
+    assert(bbq20_bkl_dim_level(1, 8) == 1);
+    assert(bbq20_bkl_dim_level(3, 8) == 3);
+    assert(bbq20_bkl_dim_level(8, 2) == 2); // never brighten on timeout
+    assert(bbq20_bkl_dim_level(0, 8) == 0); // 0 means "turn it off"
+    assert(bbq20_bkl_dim_level(1, 0) == 0); // defensive: nothing to restore
+
+    /* Pin the uint8_t contract: values above INT8_MAX must not go signed. */
+    assert(bbq20_bkl_dim_level(200, 255) == 200);
+    assert(bbq20_bkl_dim_level(255, 200) == 200);
+
     puts("PASS test_backlight_timeout");
     return 0;
 }

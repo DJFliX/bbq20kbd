@@ -9,3 +9,10 @@ bool bbq20_bkl_timeout_due(uint32_t now, uint32_t last_activity, uint8_t timeout
     }
     return (uint32_t)(now - last_activity) > ((uint32_t)timeout_s * 1000U);
 }
+
+uint8_t bbq20_bkl_dim_level(uint8_t configured, uint8_t current) {
+    if (configured == 0) {
+        return 0;
+    }
+    return (configured < current) ? configured : current;
+}
