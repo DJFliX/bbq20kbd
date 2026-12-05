@@ -57,6 +57,9 @@ void reg_process_packet(uint8_t in_reg, uint8_t in_data, uint8_t *out_buffer, ui
 	case REG_ID_ADR:
 	case REG_ID_IND:
 	case REG_ID_CF2:
+	case REG_ID_TP1:
+	case REG_ID_TP2:
+	case REG_ID_TPG:
 	{
 		if (is_write) {
 			reg_set_value(reg, in_data);
@@ -203,7 +206,10 @@ void reg_init(void)
 	reg_set_value(REG_ID_IND, 1);	// ms
 	reg_set_value(REG_ID_CF2, CF2_TOUCH_INT | CF2_USB_KEYB_ON | CF2_USB_MOUSE_ON);
 	reg_set_value(REG_ID_BK3, 0); // 500ms units, 0 = no dimming timeout (don't dim)
-	reg_set_value(REG_ID_BK4, 96); 
+	reg_set_value(REG_ID_BK4, 96);
+	reg_set_value(REG_ID_TP1, TPACCEL_T1_DEFAULT);
+	reg_set_value(REG_ID_TP2, TPACCEL_T2_DEFAULT);
+	reg_set_value(REG_ID_TPG, TPACCEL_GAIN_MAX_DEFAULT);
 
 	touchpad_add_touch_callback(&touch_callback);
 }

@@ -1,45 +1,89 @@
-name: Build
+name: Build QMK firmware
 
-on: [push, pull_request]
+on:
+  push:
+    branches: [qmk-rebuild]
+  pull_request:
+    branches: [qmk-rebuild]
 
 jobs:
     build:
-        name: Building
+        name: Building QMK firmware
         runs-on: ubuntu-latest
         strategy:
             fail-fast: false
 
         steps:
-            - name: Setup cmake
-              uses: jwlawson/actions-setup-cmake@v1.12
-
-            - name: Setup arm-none-eabi-gcc
-              uses: fiam/arm-none-eabi-gcc@v1
-              with:
-                release: '10-2020-q4'
-
             - name: Clone repo
-              uses: actions/checkout@v2
-              with:
-                ref: ${{ github.event.client_payload.branch }}
+              uses: actions/checkout@v4
 
             - name: Get short sha1
               id: short_sha1
-              run: echo "::set-output name=value::$(git rev-parse --short HEAD)"
+              run: echo "value=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
 
-            - name: Build
+            - name: Build QMK firmware
               run: |
-                    mkdir build output
-                    git submodule update --init
-                    cd 3rdparty/pico-sdk
-                    git submodule update --init
-                    cd ../../build
-                    cmake -DPICO_BOARD=bbq20kbd_breakout -DCMAKE_BUILD_TYPE=Debug ..
-                    make
-                    cp app/i2c_puppet.{bin,elf,uf2} ../output
+                    bash qmk/dbuild.sh
+                    test -s build/qmk/handwired_bbq20kbd_default.uf2
+                    test -s build/qmk/handwired_bbq20kbd_via.uf2
+
+            - name: Stage build artifacts
+              run: |
+                    mkdir -p output
+                    cp build/qmk/handwired_bbq20kbd_default.uf2 output/
+                    cp build/qmk/handwired_bbq20kbd_via.uf2 output/
+                    cp build/qmk/handwired_bbq20kbd_default.elf output/
+                    cp build/qmk/handwired_bbq20kbd_via.elf output/
 
             - name: Upload package artifact
-              uses: actions/upload-artifact@v1
+              uses: actions/upload-artifact@v4
               with:
                 path: output
-                name: i2c_puppet-bbq20kbd_breakout-${{ steps.short_sha1.outputs.value }}
+                name: bbq20kbd-qmk-${{ steps.short_sha1.outputs.value }}
+                if-no-files-found: error
+
+    release:
+        name: Semantic release
+        needs: build
+        if: github.event_name == 'push' && github.ref == 'refs/heads/qmk-rebuild'
+        runs-on: ubuntu-latest
+        permissions:
+            contents: write
+            issues: write
+            pull-requests: write
+
+        steps:
+            - name: Clone repo with tags
+              uses: actions/checkout@v4
+              with:
+                fetch-depth: 0
+
+            - name: Get short sha1
+              id: short_sha1
+              run: echo "value=$(git rev-parse --short HEAD)" >> "$GITHUB_OUTPUT"
+
+            - name: Download build artifact
+              uses: actions/download-artifact@v4
+              with:
+                name: bbq20kbd-qmk-${{ steps.short_sha1.outputs.value }}
+                path: output
+
+            - name: Verify downloaded artifacts
+              run: |
+                    test -s output/handwired_bbq20kbd_default.uf2
+                    test -s output/handwired_bbq20kbd_via.uf2
+                    test -s output/handwired_bbq20kbd_default.elf
+                    test -s output/handwired_bbq20kbd_via.elf
+
+            - name: Semantic release
+              uses: cycjimmy/semantic-release-action@v8
+              with:
+                semantic_version: 25.0.9
+                extra_plugins: |
+                  @semantic-release/commit-analyzer@13.0.1
+                  @semantic-release/release-notes-generator@14.1.1
+                  @semantic-release/exec@7.1.0
+                  @semantic-release/github@12.0.11
+              env:
+                GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}

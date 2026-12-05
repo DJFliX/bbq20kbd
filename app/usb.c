@@ -7,16 +7,23 @@
 
 #include <hardware/irq.h>
 #include <pico/mutex.h>
+#include <pico/time.h>
 #include <tusb.h>
 
 #define USB_LOW_PRIORITY_IRQ	31
 #define USB_TASK_INTERVAL_US	1000
+
+// pointer acceleration, see apply_acceleration()
+#define USB_ACCEL_MIN_DT_US		100       // smallest dt used for the speed estimate
+#define USB_ACCEL_PAUSE_US		100 * 1000 // gaps larger than this count as a new gesture
+#define USB_ACCEL_GAIN_OFF		16        // gain is in 1/16 units, this value means 1x
 
 static struct
 {
 	mutex_t mutex;
 	bool mouse_moved;
 	uint8_t mouse_btn;
+	uint64_t last_touch_us;
 
 	uint8_t write_buffer[2];
 	uint8_t write_len;
@@ -66,11 +73,11 @@ static void key_cb(char key, enum key_state state)
 		conv_table[KEY_END][1]          = HID_KEY_END;
 		conv_table[KEY_PAGE_UP][1]      = HID_KEY_PAGE_UP;
 		conv_table[KEY_PAGE_DOWN][1]    = HID_KEY_PAGE_DOWN;
-		conv_table[KEY_BTN_LEFT2][1]    = 0xE3; // KEY_LEFTMETA
+		conv_table[KEY_BTN_LEFT2][1]    = HID_KEY_GUI_LEFT;
 		conv_table[KEY_BTN_RIGHT1][1]   = HID_KEY_ESCAPE;
 
-		conv_table['\x4c'][0]			= 0; // DISABLE SHIFT MOD
-		conv_table['\x4c'][1]			= 0x4C; // DELETE FORWARD
+		conv_table[KEY_DELETE][0]		= 0; // DISABLE SHIFT MOD
+		conv_table[KEY_DELETE][1]		= HID_KEY_DELETE;
 
 		uint8_t keycode[6] = { 0 };
 		uint8_t modifier   = 0;
@@ -108,6 +115,58 @@ static void key_cb(char key, enum key_state state)
 }
 static struct key_callback key_callback = { .func = key_cb };
 
+// Scales the trackpad deltas sent over the USB HID mouse interface based on
+// how fast the pointer is moving: gain 1x below REG_ID_TP1, the average of 1x
+// and the REG_ID_TPG gain between REG_ID_TP1 and REG_ID_TP2, and the full
+// REG_ID_TPG gain at or above REG_ID_TP2. The gain is expressed in 1/16 units.
+// Runs in the touchpad motion IRQ context, so the math is integer-only.
+// The I2C puppet path (REG_TOX/REG_TOY) is not affected by this.
+static void apply_acceleration(int8_t x, int8_t y, int8_t *out_x, int8_t *out_y)
+{
+	const uint64_t now_us = to_us_since_boot(get_absolute_time());
+	const uint64_t dt_us = now_us - self.last_touch_us;
+	self.last_touch_us = now_us;
+
+	// gain of 16 (or less) means 1x, ie. acceleration disabled
+	const int gain_max = reg_get_value(REG_ID_TPG);
+	if (gain_max <= USB_ACCEL_GAIN_OFF) {
+		*out_x = x;
+		*out_y = y;
+		return;
+	}
+
+	const int t1 = reg_get_value(REG_ID_TP1);
+	const int t2 = reg_get_value(REG_ID_TP2);
+
+	// estimate the pointer speed in trackpad counts per ms
+	int speed = 0;
+
+	if (dt_us < USB_ACCEL_PAUSE_US) {
+		uint32_t dt = (dt_us < USB_ACCEL_MIN_DT_US) ? USB_ACCEL_MIN_DT_US : (uint32_t)dt_us;
+
+		const int ax = (x < 0) ? -(int)x : (int)x;
+		const int ay = (y < 0) ? -(int)y : (int)y;
+		const int mag = (ax > ay) ? ax : ay;
+
+		speed = (mag * 1000) / (int)dt;
+	}
+	// else: the pointer was stationary or lifted, start a new gesture at speed 0
+
+	int gain = USB_ACCEL_GAIN_OFF; // 1x below t1
+	if (speed >= t2) {
+		gain = gain_max;
+	} else if (speed >= t1) {
+		gain = (USB_ACCEL_GAIN_OFF + gain_max) / 2;
+	}
+
+	// scale and clamp to the [-127, 127] range of the HID report
+	const int sx = ((int)x * gain) / USB_ACCEL_GAIN_OFF;
+	const int sy = ((int)y * gain) / USB_ACCEL_GAIN_OFF;
+
+	*out_x = (int8_t)((sx > 127) ? 127 : ((sx < -127) ? -127 : sx));
+	*out_y = (int8_t)((sy > 127) ? 127 : ((sy < -127) ? -127 : sy));
+}
+
 static void touch_cb(int8_t x, int8_t y)
 {
 	if (!tud_hid_n_ready(USB_ITF_MOUSE) || !reg_is_bit_set(REG_ID_CF2, CF2_USB_MOUSE_ON))
@@ -115,7 +174,12 @@ static void touch_cb(int8_t x, int8_t y)
 
 	self.mouse_moved = true;
 
-	tud_hid_n_mouse_report(USB_ITF_MOUSE, 0, self.mouse_btn, x, y, 0, 0);
+	int8_t accel_x = x;
+	int8_t accel_y = y;
+
+	apply_acceleration(x, y, &accel_x, &accel_y);
+
+	tud_hid_n_mouse_report(USB_ITF_MOUSE, 0, self.mouse_btn, accel_x, accel_y, 0, 0);
 }
 static struct touch_callback touch_callback = { .func = touch_cb };
 
