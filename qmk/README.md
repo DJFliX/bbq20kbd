@@ -207,9 +207,13 @@ rebuild.
 ## Releases
 
 Releases are created automatically from conventional commits pushed to
-`qmk-rebuild` by the `release` job in `.github/workflows/build.yml`.
+`main` by the `release` job in `.github/workflows/build.yml`.
 Semantic-release derives the next version from commits since the latest
 `vMAJOR.MINOR.PATCH` tag and creates a matching Git tag and GitHub release.
+
+Pushes to any other branch run the same semantic-release analysis in
+dry-run mode. Dry runs never create tags or GitHub releases; they only
+report the version that would be released.
 
 Each release attaches versioned firmware files:
 
